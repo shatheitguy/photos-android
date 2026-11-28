@@ -21,6 +21,7 @@ object PrefKeys {
     const val ShowHidden = "showHiddenAlbum"
     const val Passcode = "requirePasscode"
     const val AspectGrid = "aspectGrid"
+    const val CleanShare = "cleanShare"
 }
 
 /** The ••• button at the top right of Albums. */
@@ -71,10 +72,12 @@ fun PhotosSettingsScreen(about: Boolean, onBack: () -> Unit) {
         item {
             SettingsGroup(
                 header = "Privacy",
-                footer = "When Use Passcode is on, opening Hidden and Recently Deleted asks for your phone's PIN, pattern or fingerprint.",
+                footer = "When Use Passcode is on, opening Hidden and Recently Deleted asks for your phone's PIN, pattern or fingerprint. " +
+                    "Remove Metadata When Sharing sends photos without their location and camera details; your originals aren't changed.",
             ) {
                 SettingsToggle("Show Hidden Album", prefs.flag(PrefKeys.ShowHidden, true)) { prefs.setFlag(PrefKeys.ShowHidden, it) }
-                SettingsToggle("Use Passcode", prefs.flag(PrefKeys.Passcode, true), last = true) { prefs.setFlag(PrefKeys.Passcode, it) }
+                SettingsToggle("Use Passcode", prefs.flag(PrefKeys.Passcode, true)) { prefs.setFlag(PrefKeys.Passcode, it) }
+                SettingsToggle("Remove Metadata When Sharing", prefs.flag(PrefKeys.CleanShare, true), last = true) { prefs.setFlag(PrefKeys.CleanShare, it) }
             }
         }
         if (android.os.Build.VERSION.SDK_INT >= 31) {

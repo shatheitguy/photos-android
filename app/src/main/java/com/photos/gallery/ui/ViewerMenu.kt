@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.photos.gallery.data.Media
+import com.photos.gallery.data.ImageTools.Format as ImgFormat
 
 /** The ••• button at the top of the photo viewer, like iOS: Copy, Duplicate, Hide, Copy / Move to Album, Use as. */
 @Composable
@@ -38,6 +39,9 @@ fun ViewerMoreButton(m: Media, bg: Color, border: Color, fg: Color, onAlbum: (mo
     val store = LocalStore.current
     val actions = LocalActions.current
     var open by remember { mutableStateOf(false) }
+    var tool by remember { mutableStateOf<String?>(null) }
+    val ext = m.name.substringAfterLast('.', "").lowercase()
+    val same = com.photos.gallery.data.ImageTools.formatOf(m.mime, ext)
     Box {
         Box(
             Modifier.size(46.dp).shadow(10.dp, CircleShape, clip = false).clip(CircleShape)
@@ -61,6 +65,12 @@ fun ViewerMoreButton(m: Media, bg: Color, border: Color, fg: Color, onAlbum: (mo
                     store.setHidden(listOf(m.id), true)
                     Toast.makeText(ctx, "Hidden. Find it in the Hidden album.", Toast.LENGTH_SHORT).show()
                 })
+                if (actions.canClean(m)) {
+                    add(PopupItem("Remove Metadata", IosIcons.EyeSlash, group = true) { actions.removeMetadata(m) })
+                    add(PopupItem("Compress…", IosIcons.Duplicate) { tool = "compress" })
+                    add(PopupItem("Resize…", IosIcons.Albums) { tool = "resize" })
+                    add(PopupItem("Convert…", IosIcons.Share) { tool = "convert" })
+                }
                 add(PopupItem("Copy to Album…", IosIcons.Albums, group = true) { onAlbum(false) })
                 add(PopupItem("Move to Album…", IosIcons.Folder) { onAlbum(true) })
                 add(PopupItem(if (m.isVideo) "Open With…" else "Use As…", IosIcons.Share, group = true) {
@@ -69,6 +79,34 @@ fun ViewerMoreButton(m: Media, bg: Color, border: Color, fg: Color, onAlbum: (mo
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     runCatching { ctx.startActivity(Intent.createChooser(i, null)) }
                 })
+            },
+        )
+        // PNG can't be made smaller by quality, so compressing a PNG saves a JPG.
+        val lossy = if (same == null || same == ImgFormat.Png) ImgFormat.Jpg else same
+        val keep = same ?: ImgFormat.Jpg
+        val big = maxOf(m.width, m.height)
+        IosPopupMenu(
+            tool != null, { tool = null },
+            when (tool) {
+                "compress" -> listOf(
+                    PopupItem("High Quality") { actions.exportImage(m, lossy, 85, null, "compressed") },
+                    PopupItem("Medium") { actions.exportImage(m, lossy, 70, null, "compressed") },
+                    PopupItem("Small File") { actions.exportImage(m, lossy, 50, null, "compressed") },
+                )
+                "resize" -> buildList {
+                    listOf(75, 50, 25).forEach { p ->
+                        if (big > 0) add(PopupItem("$p%  ·  ${m.width * p / 100} × ${m.height * p / 100}") {
+                            actions.exportImage(m, keep, 92, big * p / 100, "$p%")
+                        })
+                    }
+                    listOf(3840 to "4K", 1920 to "Full HD", 1280 to "HD", 640 to "Small").forEachIndexed { i, (px, n) ->
+                        if (big == 0 || px < big) add(PopupItem("$n  ·  $px px", group = i == 0 && big > 0) { actions.exportImage(m, keep, 92, px, "${px}px") })
+                    }
+                }
+                "convert" -> ImgFormat.entries.filter { it != same }.map { f ->
+                    PopupItem("Convert to ${f.label}") { actions.exportImage(m, f, if (f == ImgFormat.Png) 100 else 92, null, "") }
+                }
+                else -> emptyList()
             },
         )
     }

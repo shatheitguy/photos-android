@@ -418,6 +418,45 @@ private fun InfoPanel(m: Media, favorite: Boolean) {
                 Text(m.relPath, fontSize = 13.sp, color = c.secondary)
             }
         }
+        if (!m.isVideo) PhotoMetadata(m)
+    }
+}
+
+/** Camera, exposure, location and other details stored in the photo, with Remove Metadata. */
+@Composable
+private fun PhotoMetadata(m: Media) {
+    val c = LocalIos.current
+    val ctx = LocalContext.current
+    val actions = LocalActions.current
+    var tick by remember { mutableIntStateOf(0) }
+    var info by remember(m.id) { mutableStateOf<com.photos.gallery.data.ImageTools.Info?>(null) }
+    LaunchedEffect(m.id, tick) {
+        info = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.photos.gallery.data.ImageTools.info(ctx, m.uri) }.getOrNull()
+        }
+    }
+    val i = info ?: return
+    val rows = i.rows.filter { it.first != "Dimensions" && it.first != "Megapixels" }
+    Spacer(Modifier.height(12.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card)) {
+        if (rows.isEmpty()) Text("No metadata", fontSize = 15.sp, color = c.secondary, modifier = Modifier.padding(14.dp))
+        rows.forEachIndexed { n, (k, v) ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Text(k, fontSize = 15.sp, color = c.secondary, modifier = Modifier.width(110.dp))
+                Text(v, fontSize = 15.sp, color = c.label, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
+            }
+            if (n < rows.lastIndex) Box(Modifier.padding(start = 14.dp).fillMaxWidth().height(0.5.dp).background(c.separator))
+        }
+    }
+    if (i.hasMetadata && actions.canClean(m)) {
+        Spacer(Modifier.height(12.dp))
+        Text(
+            if (i.hasLocation) "Remove Location & Metadata" else "Remove Metadata",
+            color = c.red, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card)
+                .tap { actions.removeMetadata(m) { tick++ } }.padding(vertical = 13.dp),
+        )
     }
 }
 

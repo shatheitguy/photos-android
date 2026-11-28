@@ -163,12 +163,36 @@ class MediaActions(
         else -> "Photo"
     }
 
+    /** Photos are shared without location and camera details unless that's turned off in Settings. */
     fun share(items: List<Media>) {
         if (items.isEmpty()) return
+        val clean = AppPrefs.get(ctx).flag(PrefKeys.CleanShare, true)
+        if (!clean || items.none { canClean(it) }) return shareUris(items, items.map { it.uri })
+        io.launch {
+            val uris = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val dir = java.io.File(ctx.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
+                items.mapIndexed { i, m ->
+                    if (!canClean(m)) return@mapIndexed m.uri
+                    runCatching {
+                        val out = ImageTools.clean(ctx, m.uri, m.mime, m.name.substringAfterLast('.', "").lowercase())
+                        val base = m.name.substringBeforeLast('.').ifBlank { "Photo" }
+                        val f = java.io.File(java.io.File(dir, i.toString()).apply { mkdirs() }, "$base.${out.format.ext}")
+                        f.writeBytes(out.bytes)
+                        androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".updates", f)
+                    }.getOrDefault(m.uri)
+                }
+            }
+            shareUris(items, uris)
+        }
+    }
+
+    fun canClean(m: Media) = !m.isVideo && ImageTools.supports(m.mime, m.name.substringAfterLast('.', "").lowercase())
+
+    private fun shareUris(items: List<Media>, uris: List<android.net.Uri>) {
         val intent = if (items.size == 1) {
             Intent(Intent.ACTION_SEND).apply {
-                type = items[0].mime.ifBlank { if (items[0].isVideo) "video/*" else "image/*" }
-                putExtra(Intent.EXTRA_STREAM, items[0].uri)
+                type = if (uris[0] != items[0].uri) "image/*" else items[0].mime.ifBlank { if (items[0].isVideo) "video/*" else "image/*" }
+                putExtra(Intent.EXTRA_STREAM, uris[0])
             }
         } else {
             Intent(Intent.ACTION_SEND_MULTIPLE).apply {
@@ -177,13 +201,57 @@ class MediaActions(
                     items.none { it.isVideo } -> "image/*"
                     else -> "*/*"
                 }
-                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(items.map { it.uri }))
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
             }
         }
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
             ctx.startActivity(Intent.createChooser(intent, null))
         } catch (_: Exception) {
+        }
+    }
+
+    /** Removes metadata from the photo itself. HEIC can't be rewritten as HEIC, so a clean JPG copy is saved instead. */
+    fun removeMetadata(m: Media, then: () -> Unit = {}) {
+        val ext = m.name.substringAfterLast('.', "").lowercase()
+        val inPlace = ImageTools.formatOf(m.mime, ext) != null
+        val go = {
+            io.launch {
+                val out = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { ImageTools.clean(ctx, m.uri, m.mime, ext) }.getOrNull()
+                }
+                val ok = when {
+                    out == null -> false
+                    inPlace -> store.overwrite(m, out.bytes)
+                    else -> store.saveImageNear(m, out.bytes, m.name.substringBeforeLast('.') + "." + out.format.ext, out.format.mime) >= 0
+                }
+                store.requestReload()
+                say(if (!ok) "Couldn't remove the metadata" else if (inPlace) "Metadata removed" else "Saved a copy without metadata")
+                if (ok) then()
+            }
+            Unit
+        }
+        if (!inPlace) { go(); return }
+        val sender = runCatching { store.writeRequest(listOf(m)) }.getOrNull()
+        if (sender == null) { go(); return }
+        perform {
+            afterSender = go
+            launchSender(sender)
+        }
+    }
+
+    /** Compress, resize or convert: saves a new picture next to the original. */
+    fun exportImage(m: Media, format: ImageTools.Format, quality: Int, longEdge: Int?, suffix: String) {
+        io.launch {
+            say("Saving…")
+            val out = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { ImageTools.export(ctx, m.uri, format, quality, longEdge) }.getOrNull()
+            }
+            val base = m.name.substringBeforeLast('.').ifBlank { "IMG" }
+            val name = if (suffix.isEmpty()) "$base.${format.ext}" else "$base ($suffix).${format.ext}"
+            val size = if (out == null) -1L else store.saveImageNear(m, out.bytes, name, format.mime)
+            store.requestReload()
+            say(if (size < 0) "Couldn't save the image" else "Saved · ${Fmt.size(m.size)} → ${Fmt.size(size)}")
         }
     }
 

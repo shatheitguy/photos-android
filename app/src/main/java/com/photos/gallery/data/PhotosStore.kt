@@ -311,6 +311,31 @@ class PhotosStore private constructor(private val app: Context) {
         n
     }
 
+    /** Replaces the picture's file with [bytes]; needs write access to it first. */
+    suspend fun overwrite(m: Media, bytes: ByteArray): Boolean = withContext(Dispatchers.IO) {
+        runCatching { app.contentResolver.openOutputStream(m.uri, "wt")!!.use { it.write(bytes) } }.isSuccess
+    }
+
+    /** Saves [bytes] as a new picture in the same album as [m], just after it. Returns its size, or -1. */
+    suspend fun saveImageNear(m: Media, bytes: ByteArray, name: String, mime: String): Long = withContext(Dispatchers.IO) {
+        runCatching {
+            val resolver = app.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, m.relPath.ifBlank { Environment.DIRECTORY_PICTURES + "/" })
+                put(MediaStore.MediaColumns.DATE_TAKEN, m.dateTaken + 1)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values) ?: error("insert failed")
+            resolver.openOutputStream(uri)!!.use { it.write(bytes) }
+            values.clear()
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            bytes.size.toLong()
+        }.getOrDefault(-1L)
+    }
+
     fun writeRequest(items: List<Media>): IntentSender? =
         if (Build.VERSION.SDK_INT >= 30) MediaStore.createWriteRequest(app.contentResolver, items.map { it.uri }).intentSender else null
 
