@@ -12,8 +12,8 @@ android {
         applicationId = "com.photos.gallery"
         minSdk = 29
         targetSdk = 35
-        versionCode = 28
-        versionName = "1.0.5"
+        versionCode = 29
+        versionName = "1.0.6"
     }
 
     buildTypes {
@@ -41,6 +41,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
     // On-device Live Text and subject lifting (Google Play services).
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")

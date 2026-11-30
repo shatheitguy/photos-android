@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +71,7 @@ fun PhotosSettingsScreen(about: Boolean, onBack: () -> Unit) {
                 SettingsToggle("Aspect Ratio Grid", prefs.flag(PrefKeys.AspectGrid, false), last = true) { prefs.setFlag(PrefKeys.AspectGrid, it) }
             }
         }
+        item { AppLockSettings("Photos") }
         item {
             SettingsGroup(
                 header = "Privacy",
@@ -91,5 +94,45 @@ fun PhotosSettingsScreen(about: Boolean, onBack: () -> Unit) {
             }
         }
         commonSettings("Photos", prefs)
+    }
+}
+
+/** Lock the app with the phone's fingerprint, face, PIN, pattern or password. */
+@Composable
+fun AppLockSettings(app: String) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val act = remember {
+        var c: android.content.Context? = ctx
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        c as? android.app.Activity
+    }
+    var on by remember { mutableStateOf(com.photos.gallery.AppLock.enabled(ctx)) }
+    var after by remember { mutableStateOf(com.photos.gallery.AppLock.after(ctx)) }
+    val available = remember { com.photos.gallery.AppLock.available(ctx) }
+    SettingsGroup(
+        header = "App Lock",
+        footer = if (!available) "Set up a fingerprint, face unlock, PIN, pattern or password in your phone's settings to use App Lock."
+        else "$app asks for your fingerprint, face, PIN, pattern or password when you open it.",
+    ) {
+        SettingsToggle("Lock $app", on, last = !on) { want ->
+            if (!available) {
+                android.widget.Toast.makeText(ctx, "Set up a screen lock in your phone's settings first.", android.widget.Toast.LENGTH_SHORT).show()
+                return@SettingsToggle
+            }
+            val a = act ?: return@SettingsToggle
+            com.photos.gallery.AppLock.setEnabled(a, want) { ok -> if (ok) on = want }
+        }
+        if (on) {
+            com.photos.gallery.AppLock.After.entries.forEachIndexed { i, opt ->
+                SettingsRow(
+                    opt.label, chevron = false,
+                    last = i == com.photos.gallery.AppLock.After.entries.lastIndex,
+                    trailing = { if (after == opt) Text("✓", fontSize = 17.sp, color = systemAccent()) },
+                ) {
+                    after = opt
+                    com.photos.gallery.AppLock.setAfter(ctx, opt)
+                }
+            }
+        }
     }
 }

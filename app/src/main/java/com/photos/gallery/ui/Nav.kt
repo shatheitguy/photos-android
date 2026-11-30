@@ -31,6 +31,7 @@ sealed interface Route {
     data class Viewer(val ref: AlbumRef, val startId: Long) : Route
     data class Story(val memory: Memory) : Route
     data class Editor(val media: Media) : Route
+    data class Player(val items: List<Media>, val start: Int) : Route
     data object AllAlbums : Route
     data class Settings(val about: Boolean = false) : Route
 }

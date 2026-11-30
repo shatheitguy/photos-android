@@ -271,7 +271,7 @@ private fun DuplicatesScreen(ref: AlbumRef, onBack: () -> Unit) {
                                         "Keep", color = androidx.compose.ui.graphics.Color.White, fontSize = 12.sp,
                                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                         modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
-                                            .clip(androidx.compose.foundation.shape.CircleShape).background(c.accent)
+                                            .clip(androidx.compose.foundation.shape.CircleShape).background(systemAccent())
                                             .padding(horizontal = 8.dp, vertical = 2.dp),
                                     )
                                 }

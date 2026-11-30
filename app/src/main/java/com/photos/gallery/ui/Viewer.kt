@@ -116,7 +116,8 @@ fun ViewerScreen(ref: AlbumRef, startId: Long, onClose: () -> Unit) {
         return
     }
     val current = items[pager.currentPage.coerceIn(0, items.lastIndex)]
-    var chrome by remember { mutableStateOf(true) }
+    val chromeState = remember { mutableStateOf(true) }
+    var chrome by chromeState
     var dragY by remember { mutableFloatStateOf(0f) }
     var showInfo by remember { mutableStateOf(false) }
     val trash = ref.kind == Kind.Trash
@@ -173,6 +174,11 @@ fun ViewerScreen(ref: AlbumRef, startId: Long, onClose: () -> Unit) {
                     active = page == pager.currentPage,
                     dragY = if (page == pager.currentPage) dragY else 0f,
                     onTap = { chrome = !chrome },
+                    chrome = chromeState,
+                    onPlay = {
+                        val vids = items.filter { it.isVideo }
+                        nav.push(Route.Player(vids, vids.indexOfFirst { it.id == m.id }.coerceAtLeast(0)))
+                    },
                     onDrag = { dragY = it },
                     onDismiss = onClose,
                     onSwipeUp = { if (!trash) showInfo = true },
@@ -466,6 +472,8 @@ fun MediaPage(
     active: Boolean,
     dragY: Float,
     onTap: () -> Unit,
+    chrome: MutableState<Boolean>? = null,
+    onPlay: (() -> Unit)? = null,
     onDrag: (Float) -> Unit,
     onDismiss: () -> Unit,
     onSwipeUp: () -> Unit,
@@ -603,12 +611,13 @@ fun MediaPage(
                 },
                 modifier = layer,
             )
-            playing -> VideoPlayer(m.uri, layer)
+            playing -> VideoPlayerScreen(listOf(m), 0) { playing = false }
             img != null -> Image(img, null, layer, contentScale = ContentScale.Fit)
         }
         if (m.isVideo && !playing) {
             Box(
-                Modifier.size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).tap { playing = true },
+                Modifier.size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
+                    .tap { val p = onPlay; if (p != null) p() else playing = true },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(IosIcons.Play, null, tint = Color.White, modifier = Modifier.size(34.dp))
@@ -618,41 +627,16 @@ fun MediaPage(
 }
 
 @Composable
-private fun VideoPlayer(uri: Uri, modifier: Modifier) {
-    AndroidView(
-        factory = { ctx ->
-            FrameLayout(ctx).apply {
-                val vv = VideoView(ctx)
-                addView(
-                    vv,
-                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER),
-                )
-                val mc = MediaController(ctx)
-                mc.setAnchorView(vv)
-                vv.setMediaController(mc)
-                vv.setVideoURI(uri)
-                vv.setOnPreparedListener {
-                    vv.start()
-                    mc.show(2500)
-                }
-                tag = vv
-            }
-        },
-        onRelease = { (it.tag as? VideoView)?.stopPlayback() },
-        modifier = modifier,
-    )
-}
-
-@Composable
 fun ExternalViewer(uri: Uri, mime: String, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val m = remember(uri) {
         Media(id = -1, uri = uri, isVideo = mime.startsWith("video"), dateTaken = System.currentTimeMillis(), mime = mime)
     }
-    var chrome by remember { mutableStateOf(true) }
+    val chromeState = remember { mutableStateOf(true) }
+    var chrome by chromeState
     var dragY by remember { mutableFloatStateOf(0f) }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        MediaPage(m, true, dragY, onTap = { chrome = !chrome }, onDrag = { dragY = it }, onDismiss = onClose, onSwipeUp = {})
+        MediaPage(m, true, dragY, onTap = { chrome = !chrome }, chrome = chromeState, onDrag = { dragY = it }, onDismiss = onClose, onSwipeUp = {})
         if (chrome) {
             Row(Modifier.statusBarsPadding().fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 BarIcon(IosIcons.ChevronLeft, tint = Color.White) { onClose() }

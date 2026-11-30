@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.photos.gallery.data.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -163,7 +164,7 @@ fun EditorScreen(media: Media, onClose: () -> Unit) {
     val cut = remember(turned, crop) {
         turned?.let { t ->
             val c = EditMath.cut(t, crop)
-            val k = 1280f / maxOf(c.width, c.height)
+            val k = 1080f / maxOf(c.width, c.height)
             if (k < 1f) Bitmap.createScaledBitmap(c, (c.width * k).toInt().coerceAtLeast(1), (c.height * k).toInt().coerceAtLeast(1), true) else c
         }
     }
@@ -190,11 +191,18 @@ fun EditorScreen(media: Media, onClose: () -> Unit) {
     }
     // Live preview with every adjustment applied pixel by pixel; the last result stays up while the next is worked out.
     var processed by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    LaunchedEffect(cut, adjNow, filter) {
+    // One render at a time: while one is being worked out, slider moves just update the next one to draw,
+    // so dragging stays smooth instead of piling up renders.
+    LaunchedEffect(cut) {
         val c = cut ?: return@LaunchedEffect
-        if (Adj.isNeutral(adjNow)) { processed = null; return@LaunchedEffect }
-        kotlinx.coroutines.delay(16)
-        processed = withContext(Dispatchers.Default) { Adj.process(c, adjNow, cm, mean).asImageBitmap() }
+        val m = mean
+        snapshotFlow { adj.toList() to filter }
+            .conflate()
+            .collect { (a, f) ->
+                if (Adj.isNeutral(a)) { processed = null; return@collect }
+                val matrix = EditMath.matrix(FilterLooks[f]).apply { postConcat(Adj.colorMatrix(a)) }
+                processed = withContext(Dispatchers.Default) { Adj.process(c, a, matrix, m).asImageBitmap() }
+            }
     }
     val changed = filter != 0 || adj.any { it != 0f } || rotation % 360 != 0 || flip || !crop.isFull
 

@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
         val viewType = intent?.type ?: viewUri?.let { contentResolver.getType(it) } ?: ""
         setContent {
             PhotosTheme {
+                AppLockGate {
                 CompositionLocalProvider(LocalStore provides store) {
                     var fallback by remember { mutableStateOf(false) }
                     val mediaId = viewUri?.takeIf { it.authority == MediaStore.AUTHORITY }
@@ -41,8 +42,19 @@ class MainActivity : ComponentActivity() {
                         else -> ExternalViewer(viewUri, viewType) { finish() }
                     }
                 }
+                }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppLock.onStart(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        AppLock.onStop()
     }
 
     override fun onResume() {

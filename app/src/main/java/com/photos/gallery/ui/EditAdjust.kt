@@ -169,7 +169,8 @@ object Adj {
         val cx = w / 2f
         val cy = h / 2f
         val maxD = sqrt(cx * cx + cy * cy)
-        for (y in 0 until h) {
+        // Rows are independent, so they're worked out on every core at once.
+        java.util.stream.IntStream.range(0, h).parallel().forEach { y ->
             for (x in 0 until w) {
                 val i = y * w + x
                 val p = px[i]
@@ -305,25 +306,30 @@ private fun Ruler(value: Float, positive: Boolean, onChange: (Float) -> Unit) {
     val view = androidx.compose.ui.platform.LocalView.current
     val gap = with(density) { 7.dp.toPx() } // one step = 0.02
     val current by rememberUpdatedState(value)
+    // The dial outlives tool changes, so always send the value to the tool selected now.
+    val send by rememberUpdatedState(onChange)
     val min = if (positive) 0f else -1f
     Canvas(
         Modifier.fillMaxWidth().height(42.dp)
             .pointerInput(positive) {
-                detectTapGestures(onDoubleTap = { onChange(0f) })
+                detectTapGestures(onDoubleTap = { send(0f) })
             }
             .pointerInput(positive) {
-                detectHorizontalDragGestures { change, dx ->
-                    change.consume()
+                // The finger's movement is added up exactly, so even slow, fine drags move the dial smoothly;
+                // only the value sent out snaps to 0 near the centre.
+                var raw = 0f
+                detectHorizontalDragGestures(onDragStart = { raw = current }) { ch, dx ->
+                    ch.consume()
                     val old = current
-                    val nv = (old - dx / gap * 0.02f).coerceIn(min, 1f)
-                    val snapped = if (abs(nv) < 0.015f) 0f else nv
+                    raw = (raw - dx / gap * 0.02f).coerceIn(min, 1f)
+                    val snapped = if (abs(raw) < 0.015f) 0f else raw
                     if ((old != 0f && snapped == 0f) || (snapped == 1f && old != 1f) || (snapped == min && old != min)) {
                         Haptics.detent(view.context)
                     } else if ((old * 50).roundToInt() != (snapped * 50).roundToInt()) {
                         // A very light tick for every mark the dial passes, like iOS.
                         Haptics.tick(view.context)
                     }
-                    onChange(snapped)
+                    send(snapped)
                 }
             },
     ) {

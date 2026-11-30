@@ -122,7 +122,12 @@ private fun MainScaffold(
     val updates = rememberUpdateCenter()
     LaunchedEffect(store.resumeTick) { updates.tick++; actions.resumed() }
 
-    val tablet = isTablet()
+    // While a video plays, turning the phone must not swap between the phone and iPad layouts (that would restart it).
+    val wide = isTablet()
+    val playerOpen = nav.stack.any { it.route is Route.Player && !it.closing }
+    var layoutWide by remember { mutableStateOf(wide) }
+    if (!playerOpen && layoutWide != wide) layoutWide = wide
+    val tablet = layoutWide
     var paneAlbum by remember { mutableStateOf<AlbumRef?>(null) }
     BackHandler(enabled = nav.canPop) { nav.pop() }
     // Back from Albums or Search goes to the Library tab instead of leaving the app.
@@ -261,6 +266,7 @@ private fun RouteHost(entry: NavEntry, nav: Nav) {
             is Route.Viewer -> ViewerScreen(r.ref, r.startId) { nav.pop() }
             is Route.Story -> StoryScreen(r.memory) { nav.pop() }
             is Route.Editor -> EditorScreen(r.media) { nav.pop() }
+            is Route.Player -> VideoPlayerScreen(r.items, r.start) { nav.pop() }
             is Route.Settings -> PhotosSettingsScreen(r.about) { nav.pop() }
         }
     }
