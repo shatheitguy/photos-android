@@ -30,6 +30,8 @@ Your whole library in one beautiful grid, memories that play themselves, Live Te
 _Every photo and video in a single grid, newest at the bottom._
 
 - Years, Months, Days and All Photos
+- Pinch Years, Months and Days into compact grids
+- Tap the same view again to flip newest / oldest first
 - Filter Favorites, Photos, Videos, Screenshots
 - Pinch to change grid size
 - Long-press any photo for the iPhone preview menu
@@ -56,7 +58,22 @@ _Swipe, zoom, scrub — every gesture you expect._
 - Scrub the thumbnail strip to fly through photos, with a soft tick for each one
 - Pinch and double-tap to zoom
 - ••• menu: Copy, Duplicate, Hide, Move to Album
-- Videos and GIFs play inline
+- GIFs play inline
+
+### 🎬 A full video player
+_Big-player controls, with gestures for everything._
+
+- Speed, rotate, repeat, screen fit, lock and frame capture
+- Swipe for brightness, volume and seeking, double-tap to skip, hold for 2×
+- Subtitles (.srt), pinch to zoom, carries on where you stopped
+- Plays MP4, MKV, WebM, MOV, AVI and more
+
+### 🛡️ Photo details and privacy tools
+_See what's hidden in a photo, and take it out._
+
+- Info shows camera, lens, exposure and location
+- Remove Metadata, Compress, Resize, Convert to JPG / PNG / WEBP
+- Shares photos without their location, unless you turn that off
 
 ### ✨ Live Text & Lift Subject
 _The clever bits, right on your phone. Nothing is uploaded._
@@ -75,8 +92,9 @@ _An iPad-style sidebar beside your photos on big screens._
 _Folders, favorites and smart media types in one place._
 
 - Videos, Selfies, Screenshots, Panoramas
-- Duplicates finder
+- Duplicates finder: Merge keeps the best copy
 - Hidden and Recently Deleted, locked with your PIN
+- App Lock with your fingerprint, face or PIN
 
 ### 🔍 Search
 _Find anything by month, year, weekday, album or type._
@@ -94,7 +112,7 @@ An iPhone-style file manager: open a picture and it opens right here in Photos, 
 
 No accounts, no cloud, no tracking — ever. The only thing the apps fetch from the internet is new versions from GitHub.
 
-✅ Photos never leave your phone · ✅ No ads · ✅ No analytics · ✅ Deletes ask first, like iPhone · ✅ Live Text runs on-device · ✅ Locked Hidden album
+✅ Photos never leave your phone · ✅ No ads · ✅ No analytics · ✅ Deletes ask first, like iPhone · ✅ Live Text runs on-device · ✅ Locked Hidden album · ✅ App Lock · ✅ Shares without location
 
 ## 📥 Install
 
@@ -125,15 +143,18 @@ The APK is written to `app/build/outputs/apk/release/app-release.apk`.
 ```
 app/src/main/java/com/photos/gallery/
 ├── MainActivity.kt          Entry point, handles "Open with"
+├── AppLock.kt               App Lock with the phone's fingerprint, face or PIN
 ├── data/
 │   ├── Models.kt            Media, albums, memories
-│   ├── PhotosStore.kt       MediaStore loading, favorites, hidden, trash, copy/move
+│   ├── PhotosStore.kt       MediaStore loading, favorites, hidden, trash, duplicates
+│   ├── ImageTools.kt        Photo details, remove metadata, compress, resize, convert
 │   └── ImageLoader.kt       Thumbnail + full image loading with a memory cache
 └── ui/
     ├── Root.kt              Permissions, navigation, tab bar, tablet layout
     ├── Library.kt           Library (Years / Months / Days / All Photos)
     ├── Albums.kt            Albums and album screens
-    ├── Viewer.kt            Full-screen photo / video viewer
+    ├── Viewer.kt            Full-screen photo viewer
+    ├── Player.kt            Full-screen video player and gestures
     ├── ViewerMenu.kt        ••• menu and album picker
     ├── Lift.kt              Live Text and subject lifting
     ├── Editor.kt            Editor, filters and crop
