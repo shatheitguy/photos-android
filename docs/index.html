@@ -189,7 +189,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
       <div class="t">Today<span>6:26 PM</span></div>
       <div class="gc"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></div>
     </div>
-    <div class="viewer-photo" style="background:linear-gradient(160deg,#ffb443 0%,#ff5e7e 45%,#8a5cff 100%)"></div>
+    <div class="viewer-photo" style="background:url(https://picsum.photos/seed/photos-viewer/600/460) center/cover no-repeat,linear-gradient(160deg,#ffb443 0%,#ff5e7e 45%,#8a5cff 100%)"></div>
     <div class="strip" data-strip></div>
     <div class="v-bar">
       <div class="gc" style="width:38px;height:38px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11.5M8.2 6.6 12 2.8l3.8 3.8M8.5 9.5h-3V21h13V9.5h-3"/></svg></div>
@@ -207,12 +207,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
     <div class="alb">
       <h4>Albums</h4>
       <div class="sec">Memories</div>
-      <div class="mem" style="background:linear-gradient(150deg,#4facfe,#2a3b8f)"><div><b>On This Day</b><small>1 YEAR AGO</small></div></div>
+      <div class="mem" style="background:url(https://picsum.photos/seed/photos-memory/520/300) center/cover no-repeat,linear-gradient(150deg,#4facfe,#2a3b8f)"><div><b>On This Day</b><small>1 YEAR AGO</small></div></div>
       <div class="sec">My Albums <a>See All</a></div>
       <div class="albrow">
-        <div><i style="background:linear-gradient(135deg,#f6d365,#fda085)"></i><p>Recents<span>1,359</span></p></div>
-        <div><i style="background:linear-gradient(135deg,#a1c4fd,#c2e9fb)"></i><p>Camera<span>126</span></p></div>
-        <div><i style="background:linear-gradient(135deg,#84fab0,#8fd3f4)"></i><p>WhatsApp<span>351</span></p></div>
+        <div><i style="background:url(https://picsum.photos/seed/photos-recents/160/160) center/cover no-repeat,linear-gradient(135deg,#f6d365,#fda085)"></i><p>Recents<span>1,359</span></p></div>
+        <div><i style="background:url(https://picsum.photos/seed/photos-camera/160/160) center/cover no-repeat,linear-gradient(135deg,#a1c4fd,#c2e9fb)"></i><p>Camera<span>126</span></p></div>
+        <div><i style="background:url(https://picsum.photos/seed/photos-chat/160/160) center/cover no-repeat,linear-gradient(135deg,#84fab0,#8fd3f4)"></i><p>WhatsApp<span>351</span></p></div>
       </div>
       <div class="sec">Utilities</div>
       <div class="list"><div>Duplicates <span>12 ›</span></div><div>Hidden <span>🔒 ›</span></div><div>Recently Deleted <span>🔒 ›</span></div></div>
@@ -353,7 +353,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 <script>
 (function(){
   var hues=[[255,180,67],[255,94,126],[138,92,255],[79,172,254],[48,209,88],[100,210,255],[255,159,10],[191,90,242],[255,214,10],[94,92,230]];
-  function tile(i){var a=hues[i%hues.length],b=hues[(i*7+3)%hues.length];return 'linear-gradient('+(i*37%360)+'deg,rgb('+a+'),rgb('+b+'))'}
+  function tile(i){var a=hues[i%hues.length],b=hues[(i*7+3)%hues.length];return 'url(https://picsum.photos/seed/photos-'+i+'/160/160) center/cover no-repeat,linear-gradient('+(i*37%360)+'deg,rgb('+a+'),rgb('+b+'))'}
   document.querySelectorAll('[data-tiles]').forEach(function(g){
     var n=+g.getAttribute('data-tiles');for(var i=0;i<n;i++){var t=document.createElement('i');t.style.background=tile(i);g.appendChild(t)}
   });
