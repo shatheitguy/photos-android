@@ -82,40 +82,44 @@ class MediaActions(
         else -> "${items.size} items"
     }
 
-    /** Ends a job: in the island when it's showing there, a toast otherwise. */
-    private fun finish(island: Boolean, ok: Boolean, short: String, full: String, failed: String) {
-        if (island) islandDone(ctx, if (ok) short else "Failed", if (ok) full else failed, ok)
-        else say(if (ok) full else failed)
+    /** Starts a job as a Live Update (a chip in the status bar). */
+    private fun live(chip: String, full: String): Boolean { LiveUpdate.working(ctx, chip, full); return true }
+
+    /** Ends a job: clears the Live Update and says how it went. */
+    @Suppress("UNUSED_PARAMETER")
+    private fun finish(job: Boolean, ok: Boolean, short: String, full: String, failed: String) {
+        LiveUpdate.done(ctx)
+        say(if (ok) full else failed)
     }
 
     fun duplicate(items: List<Media>) {
         if (items.isEmpty()) return
-        val island = islandWorking(ctx, "Duplicating", "Duplicating ${count(items)}")
+        val job = live("Duplicating", "Duplicating ${count(items)}")
         io.launch {
             val n = items.groupBy { it.relPath }.entries.sumOf { (rel, list) -> store.copyTo(list, rel.ifBlank { "Pictures/" }) }
             store.requestReload()
-            finish(island, n > 0, "Duplicated", "Duplicated ${count(items)}", "Couldn't duplicate")
+            finish(job, n > 0, "Duplicated", "Duplicated ${count(items)}", "Couldn't duplicate")
         }
     }
 
     fun copyTo(items: List<Media>, relPath: String, album: String) {
         if (items.isEmpty()) return
-        val island = islandWorking(ctx, "Copying", "Copying ${count(items)} to $album")
+        val job = live("Copying", "Copying ${count(items)} to $album")
         io.launch {
             val n = store.copyTo(items, relPath)
             store.requestReload()
-            finish(island, n > 0, "Copied", "Copied to $album", "Couldn't copy")
+            finish(job, n > 0, "Copied", "Copied to $album", "Couldn't copy")
         }
     }
 
     fun moveTo(items: List<Media>, relPath: String, album: String) {
         if (items.isEmpty()) return
         val go = {
-            val island = islandWorking(ctx, "Moving", "Moving ${count(items)} to $album")
+            val job = live("Moving", "Moving ${count(items)} to $album")
             io.launch {
                 val n = store.moveNow(items, relPath)
                 store.requestReload()
-                finish(island, n > 0, "Moved", "Moved to $album", "Couldn't move")
+                finish(job, n > 0, "Moved", "Moved to $album", "Couldn't move")
             }
             Unit
         }
@@ -259,9 +263,9 @@ class MediaActions(
 
     /** Compress, resize or convert: saves a new picture next to the original. */
     fun exportImage(m: Media, format: ImageTools.Format, quality: Int, longEdge: Int?, suffix: String) {
-        val island = islandWorking(ctx, "Saving", "Saving ${m.name.substringBeforeLast('.')}")
+        val job = live("Saving", "Saving ${m.name.substringBeforeLast('.')}")
         io.launch {
-            if (!island) say("Saving…")
+            say("Saving…")
             val out = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching { ImageTools.export(ctx, m.uri, format, quality, longEdge) }.getOrNull()
             }
@@ -269,7 +273,7 @@ class MediaActions(
             val name = if (suffix.isEmpty()) "$base.${format.ext}" else "$base ($suffix).${format.ext}"
             val size = if (out == null) -1L else store.saveImageNear(m, out.bytes, name, format.mime)
             store.requestReload()
-            finish(island, size >= 0, "Saved", "Saved · ${Fmt.size(m.size)} → ${Fmt.size(size)}", "Couldn't save the image")
+            finish(job, size >= 0, "Saved", "Saved · ${Fmt.size(m.size)} → ${Fmt.size(size)}", "Couldn't save the image")
         }
     }
 

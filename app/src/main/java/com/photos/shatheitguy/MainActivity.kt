@@ -28,6 +28,14 @@ class MainActivity : ComponentActivity() {
         val store = PhotosStore.get(this)
         val viewUri = if (intent?.action == Intent.ACTION_VIEW) intent.data else null
         val viewType = intent?.type ?: viewUri?.let { contentResolver.getType(it) } ?: ""
+        // Once: allow notifications, so copying and updates show as Live Updates in the status bar.
+        val asked = getSharedPreferences("perm", MODE_PRIVATE)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !asked.getBoolean("notif", false) &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            asked.edit().putBoolean("notif", true).apply()
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 71)
+        }
         setContent {
             PhotosTheme {
                 AppLockGate {

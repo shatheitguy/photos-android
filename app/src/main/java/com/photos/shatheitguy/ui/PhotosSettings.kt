@@ -66,9 +66,6 @@ fun PhotosSettingsScreen(about: Boolean, onBack: () -> Unit) {
         }
         item {
             SettingsGroup(header = "Albums & Grid", footer = "Aspect Ratio Grid shows whole photos instead of square crops.") {
-                val islandCtx = androidx.compose.ui.platform.LocalContext.current
-                var island by remember { mutableStateOf(Island.enabled(islandCtx) && Island.allowed(islandCtx)) }
-                SettingsToggle("Camera Island", island) { Island.setEnabled(islandCtx, it); island = it }
                 SettingsToggle("Show Memories", prefs.flag(PrefKeys.Memories, true)) { prefs.setFlag(PrefKeys.Memories, it) }
                 SettingsToggle("Show Featured Photos", prefs.flag(PrefKeys.Featured, true)) { prefs.setFlag(PrefKeys.Featured, it) }
                 SettingsToggle("Aspect Ratio Grid", prefs.flag(PrefKeys.AspectGrid, false), last = true) { prefs.setFlag(PrefKeys.AspectGrid, it) }
