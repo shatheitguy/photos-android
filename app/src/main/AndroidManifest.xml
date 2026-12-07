@@ -13,9 +13,13 @@
     <!-- Lets Photos move items to Recently Deleted without Android's extra "Allow" prompt (the user turns it on). -->
     <uses-permission android:name="android.permission.MANAGE_MEDIA" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Removing the old Photos app (com.photos.gallery) after moving to this one. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <queries>
-        <package android:name="com.photos.files" />
+        <package android:name="com.files.shatheitguy" />
+        <!-- The old Photos app, to finish moving to this one. -->
+        <package android:name="com.photos.gallery" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />

@@ -5,15 +5,15 @@ plugins {
 }
 
 android {
-    namespace = "com.photos.gallery"
+    namespace = "com.photos.shatheitguy"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.photos.gallery"
+        applicationId = "com.photos.shatheitguy"
         minSdk = 29
         targetSdk = 35
-        versionCode = 30
-        versionName = "1.0.7"
+        versionCode = 31
+        versionName = "1.1.0"
     }
 
     buildTypes {
