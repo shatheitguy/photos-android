@@ -231,7 +231,7 @@ private fun LibraryHeader(ui: LibraryUi, items: List<Media>) {
                     sel.ids.isEmpty() -> "Select Items"
                     else -> "${Fmt.num(sel.ids.size)} Selected"
                 }
-                Text(title, color = Color.White, style = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, shadow = shadow))
+                Text(title, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = TextStyle(fontSize = if (sel.active) 28.sp else 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, shadow = shadow))
                 if (!sel.active) {
                     val sub = buildString {
                         append(Fmt.num(items.size)).append(if (items.size == 1) " Item" else " Items")
